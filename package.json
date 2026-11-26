@@ -1,0 +1,19 @@
+{
+  "name": "chatviewer-for-m-youtube",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Show YouTube live chat and chat replay on m.youtube.com",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OkanoShinri/chatviewer-for-m-youtube.git"
+  },
+  "scripts": {
+    "lint": "web-ext lint --source-dir src",
+    "test": "node --test tests/",
+    "spike:lint": "web-ext lint --source-dir spike/iframe-test"
+  },
+  "devDependencies": {
+    "web-ext": "^10.8.0"
+  }
+}

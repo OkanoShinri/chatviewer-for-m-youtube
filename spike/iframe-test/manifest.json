@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "CVMY Spike (iframe test)",
+  "version": "0.0.1",
+  "description": "Phase 0 technical spike. Not for distribution.",
+  "permissions": ["storage", "declarativeNetRequest"],
+  "host_permissions": ["https://m.youtube.com/*", "https://www.youtube.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://m.youtube.com/*"],
+      "js": ["parent.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.youtube.com/live_chat*", "https://www.youtube.com/live_chat_replay*"],
+      "js": ["frame.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "ua_desktop", "enabled": false, "path": "rules_ua_desktop.json" },
+      { "id": "ch_desktop", "enabled": false, "path": "rules_ch_desktop.json" }
+    ]
+  },
+  "options_ui": { "page": "options.html" },
+  "browser_specific_settings": {
+    "gecko": { "id": "cvmy-spike@okanoshinri", "strict_min_version": "128.0", "data_collection_permissions": { "required": ["none"] } },
+    "gecko_android": { "strict_min_version": "128.0" }
+  }
+}

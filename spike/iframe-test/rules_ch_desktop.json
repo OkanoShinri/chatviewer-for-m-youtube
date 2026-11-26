@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        { "header": "Sec-CH-UA-Mobile", "operation": "set", "value": "?0" },
+        { "header": "Sec-CH-UA-Platform", "operation": "set", "value": "\"Windows\"" }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||www.youtube.com/live_chat",
+      "resourceTypes": ["sub_frame"]
+    }
+  }
+]
