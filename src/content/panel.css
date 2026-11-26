@@ -1,0 +1,153 @@
+/* すべてのセレクタを cvmy- 接頭辞で絞り込み、既存ページに影響しないようにする */
+
+html.cvmy-scroll-lock,
+html.cvmy-scroll-lock body {
+  overflow: hidden !important;
+}
+
+#cvmy-toggle.cvmy-toggle {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483000;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #065fd4;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#cvmy-toggle.cvmy-toggle[hidden] {
+  display: none;
+}
+#cvmy-toggle .cvmy-icon {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
+#cvmy-panel.cvmy-panel {
+  --cvmy-bg: #fff;
+  --cvmy-fg: #0f0f0f;
+  --cvmy-sub: #606060;
+  --cvmy-border: rgba(0, 0, 0, 0.1);
+  --cvmy-accent: #065fd4;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 40vh; /* layout() が上書きする */
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  background: var(--cvmy-bg);
+  color: var(--cvmy-fg);
+  border-top: 1px solid var(--cvmy-border);
+  overscroll-behavior: contain;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+#cvmy-panel.cvmy-panel.cvmy-theme-dark {
+  --cvmy-bg: #0f0f0f;
+  --cvmy-fg: #f1f1f1;
+  --cvmy-sub: #aaa;
+  --cvmy-border: rgba(255, 255, 255, 0.15);
+  --cvmy-accent: #3ea6ff;
+}
+
+.cvmy-hidden-fullscreen {
+  display: none !important;
+}
+
+#cvmy-panel .cvmy-panel-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border-bottom: 1px solid var(--cvmy-border);
+  touch-action: none;
+}
+#cvmy-panel .cvmy-panel-title {
+  flex: 1 1 auto;
+  font-weight: 500;
+}
+#cvmy-panel .cvmy-icon-button {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--cvmy-fg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#cvmy-panel .cvmy-icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+#cvmy-panel .cvmy-panel-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+#cvmy-panel .cvmy-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--cvmy-bg);
+}
+#cvmy-panel .cvmy-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  color: var(--cvmy-sub);
+  background: var(--cvmy-bg);
+}
+#cvmy-panel .cvmy-status-text {
+  margin: 0;
+  line-height: 1.5;
+}
+#cvmy-panel .cvmy-retry {
+  padding: 8px 16px;
+  border: 1px solid var(--cvmy-border);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--cvmy-accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+/*
+ * 読み込み中の表示はアニメーションさせない。
+ * Firefox for Android では iframe が親ページと同じプロセスで動くため、無限アニメーションがあると
+ * live_chat の読み込みが終わらないことをエミュレータで確認した（docs/phase1-research.md 5章）。
+ */
+#cvmy-panel .cvmy-loading-mark {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--cvmy-border);
+  border-top-color: var(--cvmy-accent);
+  border-radius: 50%;
+  box-sizing: border-box;
+}

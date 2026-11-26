@@ -1,0 +1,18 @@
+{
+  "extName": { "message": "Chat Viewer for YouTube Mobile Web" },
+  "extShortName": { "message": "Chat Viewer" },
+  "extDescription": {
+    "message": "Shows live chat on m.youtube.com watch pages. Not affiliated with YouTube."
+  },
+  "buttonOpenChat": { "message": "Show chat" },
+  "panelTitle": { "message": "Chat" },
+  "buttonClose": { "message": "Close chat" },
+  "buttonReload": { "message": "Reload chat" },
+  "statusLoading": { "message": "Loading chat…" },
+  "statusTimeout": { "message": "Chat did not load. Check your connection and try again." },
+  "buttonRetry": { "message": "Retry" },
+  "statusNoChat": { "message": "This video has no live chat." },
+  "statusReplayUnsupported": {
+    "message": "This is an archived live stream. Chat replay is not supported yet."
+  }
+}

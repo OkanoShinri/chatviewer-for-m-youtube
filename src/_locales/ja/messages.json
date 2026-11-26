@@ -1,0 +1,18 @@
+{
+  "extName": { "message": "Chat Viewer for YouTube Mobile Web" },
+  "extShortName": { "message": "Chat Viewer" },
+  "extDescription": {
+    "message": "m.youtube.com の視聴ページにライブチャットを表示します。YouTube 公式とは無関係です。"
+  },
+  "buttonOpenChat": { "message": "チャットを表示" },
+  "panelTitle": { "message": "チャット" },
+  "buttonClose": { "message": "チャットを閉じる" },
+  "buttonReload": { "message": "チャットを再読み込み" },
+  "statusLoading": { "message": "チャットを読み込んでいます…" },
+  "statusTimeout": { "message": "チャットを読み込めませんでした。通信状況を確認して、もう一度お試しください。" },
+  "buttonRetry": { "message": "再試行" },
+  "statusNoChat": { "message": "この動画にはライブチャットがありません。" },
+  "statusReplayUnsupported": {
+    "message": "ライブ配信のアーカイブです。チャットリプレイにはまだ対応していません。"
+  }
+}
