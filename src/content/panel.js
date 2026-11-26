@@ -260,7 +260,7 @@
       const status = document.createElement("div");
       status.className = "cvmy-status";
       if (state === "loading") {
-        // アニメーションしない読み込み中の表示（panel.css のコメントを参照）
+        // スピナー（panel.css）と文言を並べて出す
         const mark = document.createElement("div");
         mark.className = "cvmy-loading-mark";
         mark.setAttribute("aria-hidden", "true");

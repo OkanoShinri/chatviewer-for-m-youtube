@@ -139,9 +139,8 @@ html.cvmy-scroll-lock body {
   cursor: pointer;
 }
 /*
- * 読み込み中の表示はアニメーションさせない。
- * Firefox for Android では iframe が親ページと同じプロセスで動くため、無限アニメーションがあると
- * live_chat の読み込みが終わらないことをエミュレータで確認した（docs/phase1-research.md 5章）。
+ * 読み込み中のスピナー。メモリ不足の環境ではアニメーションが live_chat の読み込みを遅らせる
+ * ことがあった（docs/phase1-research.md 5章）。その場合でも文言は出るので、読み込み中だとは分かる。
  */
 #cvmy-panel .cvmy-loading-mark {
   width: 32px;
@@ -150,4 +149,15 @@ html.cvmy-scroll-lock body {
   border-top-color: var(--cvmy-accent);
   border-radius: 50%;
   box-sizing: border-box;
+  animation: cvmy-spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #cvmy-panel .cvmy-loading-mark {
+    animation: none;
+  }
+}
+@keyframes cvmy-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
