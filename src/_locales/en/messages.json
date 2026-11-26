@@ -12,14 +12,11 @@
   "statusTimeout": { "message": "Chat did not load. Check your connection and try again." },
   "buttonRetry": { "message": "Retry" },
   "statusNoChat": { "message": "This video has no live chat." },
-  "statusReplayUnsupported": {
-    "message": "This is an archived live stream. Chat replay is not supported yet."
-  },
   "optionsTitle": { "message": "Chat Viewer settings" },
-  "permissionHeading": { "message": "Access to m.youtube.com" },
+  "permissionHeading": { "message": "Access to YouTube" },
   "permissionGranted": { "message": "Allowed. The chat button appears on m.youtube.com watch pages." },
   "permissionMissing": {
-    "message": "Not allowed yet. This extension cannot show the chat until you allow access to m.youtube.com."
+    "message": "Not fully allowed yet. Allow access to m.youtube.com (to show the chat) and www.youtube.com (to sync chat replay with the video)."
   },
   "permissionRequest": { "message": "Allow access" },
   "optionAutoOpen": { "message": "Open chat automatically" },

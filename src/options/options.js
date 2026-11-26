@@ -5,7 +5,8 @@
   const ext = /** @type {any} */ (root).browser ?? /** @type {any} */ (root).chrome;
   /** @type {any} */
   const CVMY = /** @type {any} */ (root).CVMY;
-  const ORIGINS = ["https://m.youtube.com/*"];
+  // m.youtube.com：ボタンとパネル。www.youtube.com：チャットリプレイを再生位置に同期させる中継（docs/replay-research.md）
+  const ORIGINS = ["https://m.youtube.com/*", "https://www.youtube.com/*"];
 
   /** @param {string} key */
   function msg(key) {

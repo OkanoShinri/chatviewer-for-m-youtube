@@ -6,8 +6,15 @@
   "version": "0.1.0",
   "default_locale": "en",
   "permissions": ["storage"],
-  "host_permissions": ["https://m.youtube.com/*"],
+  "host_permissions": ["https://m.youtube.com/*", "https://www.youtube.com/*"],
   "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/live_chat_replay*"],
+      "js": ["content/replay-relay.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
     {
       "matches": ["https://m.youtube.com/*"],
       "js": ["content/page-bridge.js"],

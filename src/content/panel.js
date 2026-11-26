@@ -71,6 +71,8 @@
       this.settings = { ...CVMY.settings.DEFAULTS };
       /** @type {Set<string>} ユーザーが×ボタンで閉じた動画。自動では開き直さない（ページを開いている間だけ覚える） */
       this.dismissed = new Set();
+      /** @type {(() => void) | null} チャットリプレイの同期を止める関数 */
+      this.replaySync = null;
       this.onLayoutChange = () => this.scheduleLayout();
       this.onFullscreenChange = () => this.updateFullscreen();
       document.addEventListener("fullscreenchange", this.onFullscreenChange);
@@ -189,6 +191,7 @@
     close() {
       this.generation++;
       clearTimeout(this.loadTimer);
+      this.stopReplaySync();
       cancelAnimationFrame(this.layoutFrame);
       window.removeEventListener("resize", this.onLayoutChange);
       window.removeEventListener("orientationchange", this.onLayoutChange);
@@ -242,30 +245,35 @@
       const generation = ++this.generation;
       const videoId = this.videoId;
       clearTimeout(this.loadTimer);
+      this.stopReplaySync();
       const dark = CVMY.video.isPageDark();
       this.panel.classList.toggle("cvmy-theme-dark", dark);
       this.showStatus("loading");
 
-      const kind = await CVMY.video.detectChatKind(videoId, CVMY.selectors.moviePlayer);
+      const { kind, channelId } = await CVMY.video.detectChat(videoId, CVMY.selectors.moviePlayer);
       if (generation !== this.generation || !this.body) return;
       if (kind === "none") {
         this.showStatus("message", msg("statusNoChat"));
         return;
       }
-      if (kind === "archive") {
-        this.showStatus("message", msg("statusReplayUnsupported"));
+      const replay = kind === "archive";
+      if (replay && channelId === null) {
+        this.showStatus("message", msg("statusNoChat"));
         return;
       }
-      // live・upcoming・unknown は iframe を読み込む
+      // live・upcoming・unknown はライブチャット、archive はチャットリプレイを読み込む
       const frame = document.createElement("iframe");
       frame.className = "cvmy-frame";
       frame.title = msg("panelTitle");
-      frame.src = CVMY.video.buildChatUrl(videoId, { dark });
+      frame.src = replay
+        ? CVMY.video.buildReplayUrl(videoId, channelId, { dark, offsetMs: (this.findVideo()?.currentTime ?? 0) * 1000 })
+        : CVMY.video.buildChatUrl(videoId, { dark });
       frame.addEventListener("load", () => {
         if (generation !== this.generation) return;
         clearTimeout(this.loadTimer);
         this.body?.classList.remove("cvmy-is-loading");
         this.body?.querySelector(".cvmy-status")?.remove();
+        if (replay) this.startReplaySync(frame, generation);
       });
       // タイムアウトしても iframe は残し、エラー表示を上に重ねる。遅れて読み込みが終われば load で消える。
       this.loadTimer = window.setTimeout(() => {
@@ -273,6 +281,56 @@
         this.showStatus("error", msg("statusTimeout"), { keepFrame: true });
       }, LOAD_TIMEOUT_MS);
       this.body.appendChild(frame);
+    }
+
+    /** @returns {HTMLVideoElement | null} */
+    findVideo() {
+      const v = document.querySelector(CVMY.selectors.mainVideo);
+      return v instanceof HTMLVideoElement ? v : null;
+    }
+
+    /**
+     * チャットリプレイに再生位置と再生状態を送り続ける（R2）。
+     * PC 版は onVideoProgress のたびに秒数を送っている。ここでは video 要素のイベントで同じことをする。
+     * iframe 内の replay-relay.js が受け取り、YouTube のチャットが受け付ける形で送り直す。
+     * @param {HTMLIFrameElement} frame
+     * @param {number} generation
+     */
+    startReplaySync(frame, generation) {
+      this.stopReplaySync();
+      const video = this.findVideo();
+      if (!video) return;
+      /** @param {Event | null} event */
+      const send = (event) => {
+        if (generation !== this.generation || !frame.contentWindow) {
+          this.stopReplaySync();
+          return;
+        }
+        /** @type {{ progress?: number, state?: number }} */
+        let payload;
+        if (document.querySelector(CVMY.selectors.adShowing)) {
+          // 広告中の currentTime は広告の再生位置なので送らず、チャットを止めておく
+          payload = { state: 2 };
+        } else {
+          payload = { progress: video.currentTime };
+          const type = event ? event.type : "";
+          if (type === "waiting") payload.state = 3;
+          else if (video.paused) payload.state = 2;
+          else if (type !== "timeupdate") payload.state = 1;
+        }
+        frame.contentWindow.postMessage({ "cvmy-replay": payload }, "https://www.youtube.com");
+      };
+      const events = ["timeupdate", "seeked", "play", "playing", "pause", "waiting", "ratechange"];
+      for (const e of events) video.addEventListener(e, send);
+      this.replaySync = () => {
+        for (const e of events) video.removeEventListener(e, send);
+      };
+      send(null);
+    }
+
+    stopReplaySync() {
+      this.replaySync?.();
+      this.replaySync = null;
     }
 
     /**

@@ -12,14 +12,11 @@
   "statusTimeout": { "message": "チャットを読み込めませんでした。通信状況を確認して、もう一度お試しください。" },
   "buttonRetry": { "message": "再試行" },
   "statusNoChat": { "message": "この動画にはライブチャットがありません。" },
-  "statusReplayUnsupported": {
-    "message": "ライブ配信のアーカイブです。チャットリプレイにはまだ対応していません。"
-  },
   "optionsTitle": { "message": "Chat Viewer の設定" },
-  "permissionHeading": { "message": "m.youtube.com へのアクセス" },
+  "permissionHeading": { "message": "YouTube へのアクセス" },
   "permissionGranted": { "message": "許可されています。m.youtube.com の視聴ページにチャットのボタンが表示されます。" },
   "permissionMissing": {
-    "message": "まだ許可されていません。m.youtube.com へのアクセスを許可するまで、チャットを表示できません。"
+    "message": "まだすべては許可されていません。m.youtube.com（チャットの表示）と www.youtube.com（チャットリプレイを動画に同期させるため）へのアクセスを許可してください。"
   },
   "permissionRequest": { "message": "アクセスを許可する" },
   "optionAutoOpen": { "message": "チャットを自動で開く" },

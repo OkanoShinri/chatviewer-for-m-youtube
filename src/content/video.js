@@ -41,22 +41,122 @@
     return url.toString();
   }
 
+  // ---- チャットリプレイの continuation（docs/replay-research.md 3章） ----
+
+  const CHANNEL_ID_RE = /^UC[A-Za-z0-9_-]{22}$/;
+
   /**
-   * @typedef {{ videoId: string, isLive: boolean, isLiveContent: boolean, isUpcoming: boolean }} VideoInfo
+   * protobuf の varint。フィールド番号が 2^31 を超えるので、ビット演算を使わずに計算する。
+   * @param {number} value 0 以上の整数
+   * @returns {number[]}
+   */
+  function pbVarint(value) {
+    const out = [];
+    let v = value;
+    while (v >= 0x80) {
+      out.push((v % 0x80) + 0x80);
+      v = Math.floor(v / 0x80);
+    }
+    out.push(v);
+    return out;
+  }
+
+  /**
+   * @param {number} field
+   * @param {number} value
+   * @returns {number[]}
+   */
+  function pbInt(field, value) {
+    return [...pbVarint(field * 8), ...pbVarint(value)];
+  }
+
+  /**
+   * @param {number} field
+   * @param {number[] | string} bytes 文字列は ASCII に限る
+   * @returns {number[]}
+   */
+  function pbBytes(field, bytes) {
+    const b = typeof bytes === "string" ? Array.from(bytes, (c) => c.charCodeAt(0)) : bytes;
+    return [...pbVarint(field * 8 + 2), ...pbVarint(b.length), ...b];
+  }
+
+  /**
+   * @param {number[]} bytes
+   * @returns {string} 標準の base64（"=" の埋めあり）
+   */
+  function toBase64(bytes) {
+    return btoa(String.fromCharCode(...bytes));
+  }
+
+  /**
+   * PC 版が liveChatRenderer から得ているリプレイ用 continuation を、チャンネル ID と動画 ID から組み立てる。
+   * m.youtube.com のページには liveChatRenderer が含まれないため。
+   * @param {string} videoId
+   * @param {string} channelId
+   * @returns {string}
+   */
+  function buildReplayContinuation(videoId, channelId) {
+    if (!VIDEO_ID_RE.test(videoId)) throw new Error("invalid video id");
+    if (!CHANNEL_ID_RE.test(channelId)) throw new Error("invalid channel id");
+    const inner = [
+      ...pbBytes(1, pbBytes(5, [...pbBytes(1, channelId), ...pbBytes(2, videoId)])),
+      ...pbBytes(3, pbBytes(48687757, pbBytes(1, videoId))),
+      ...pbInt(4, 1),
+      ...pbInt(6, 0),
+    ];
+    const outer = pbBytes(156074452, [
+      ...pbBytes(3, encodeURIComponent(toBase64(inner))),
+      ...pbInt(8, 1),
+      ...pbBytes(14, [...pbInt(1, 4), ...pbInt(3, 2), ...pbInt(4, 0), ...pbInt(5, 0), ...pbInt(6, 0), ...pbInt(7, 0)]),
+      ...pbInt(15, 1),
+    ]);
+    return toBase64(outer);
+  }
+
+  /**
+   * チャットリプレイの iframe URL を組み立てる。
+   * @param {string} videoId
+   * @param {string} channelId
+   * @param {{ dark: boolean, offsetMs: number }} options offsetMs は読み込み時点の再生位置
+   * @returns {string}
+   */
+  function buildReplayUrl(videoId, channelId, { dark, offsetMs }) {
+    const url = new URL("https://www.youtube.com/live_chat_replay");
+    url.searchParams.set("continuation", buildReplayContinuation(videoId, channelId));
+    url.searchParams.set("embed_domain", "m.youtube.com");
+    if (dark) url.searchParams.set("dark_theme", "1");
+    url.searchParams.set("playerOffsetMs", String(Math.max(0, Math.floor(offsetMs))));
+    return url.toString();
+  }
+
+  /**
+   * @typedef {{
+   *   videoId: string,
+   *   channelId: string | null,
+   *   isLive: boolean,
+   *   isLiveContent: boolean,
+   *   isUpcoming: boolean,
+   *   hasBroadcast?: boolean,
+   *   isLiveNow?: boolean,
+   * }} VideoInfo
+   * hasBroadcast：microformat に liveBroadcastDetails がある（ライブ配信・プレミア公開の動画）
+   * isLiveNow：liveBroadcastDetails.isLiveNow
    * @typedef {"live" | "upcoming" | "archive" | "none" | "unknown"} ChatKind
    */
 
   /**
-   * プレーヤーの videoDetails からチャットの種類を判定する（docs/phase1-research.md 3章）。
+   * プレーヤーのレスポンスからチャットの種類を判定する（docs/phase1-research.md 3章、docs/replay-research.md 5章）。
+   * archive はライブ配信のアーカイブとプレミア公開済みの動画。チャットリプレイが無い場合は、
+   * iframe の中に YouTube 側のメッセージが出る。
    * @param {VideoInfo | null} info
    * @param {string} expectedVideoId 古い値が残っていないかを確かめるための、URL 上の動画 ID
    * @returns {ChatKind}
    */
   function classifyVideo(info, expectedVideoId) {
     if (!info || info.videoId !== expectedVideoId) return "unknown";
-    if (info.isLive) return "live";
+    if (info.isLive || info.isLiveNow) return "live";
     if (info.isUpcoming) return "upcoming";
-    if (info.isLiveContent) return "archive";
+    if (info.isLiveContent || info.hasBroadcast) return "archive";
     return "none";
   }
 
@@ -100,7 +200,15 @@
             typeof data.isLiveContent === "boolean" &&
             typeof data.isUpcoming === "boolean"
           ) {
-            resolve(data);
+            resolve({
+              videoId: data.videoId,
+              isLive: data.isLive,
+              isLiveContent: data.isLiveContent,
+              isUpcoming: data.isUpcoming,
+              hasBroadcast: data.hasBroadcast === true,
+              isLiveNow: data.isLiveNow === true,
+              channelId: typeof data.channelId === "string" && CHANNEL_ID_RE.test(data.channelId) ? data.channelId : null,
+            });
             return;
           }
         } catch {
@@ -125,15 +233,27 @@
    * @param {string} videoId
    * @param {string} playerSelector
    * @param {number} [maxWaitMs]
-   * @returns {Promise<ChatKind>}
+   * @returns {Promise<{ kind: ChatKind, channelId: string | null }>}
    */
-  async function detectChatKind(videoId, playerSelector, maxWaitMs = 8000) {
+  async function detectChat(videoId, playerSelector, maxWaitMs = 8000) {
     const deadline = Date.now() + maxWaitMs;
     for (;;) {
-      const kind = classifyVideo(await queryPlayerOnce(playerSelector), videoId);
-      if (kind !== "unknown" || Date.now() >= deadline) return kind;
+      const info = await queryPlayerOnce(playerSelector);
+      const kind = classifyVideo(info, videoId);
+      if (kind !== "unknown" || Date.now() >= deadline) {
+        return { kind, channelId: kind === "unknown" || !info ? null : info.channelId };
+      }
       await new Promise((r) => setTimeout(r, 500));
     }
+  }
+
+  /**
+   * @param {string} videoId
+   * @param {string} playerSelector
+   * @returns {Promise<ChatKind>}
+   */
+  async function detectChatKind(videoId, playerSelector) {
+    return (await detectChat(videoId, playerSelector)).kind;
   }
 
   /**
@@ -146,7 +266,17 @@
     return matchMedia("(prefers-color-scheme: dark)").matches;
   }
 
-  const api = { extractVideoId, buildChatUrl, classifyVideo, isDarkColor, detectChatKind, isPageDark };
+  const api = {
+    extractVideoId,
+    buildChatUrl,
+    buildReplayContinuation,
+    buildReplayUrl,
+    classifyVideo,
+    isDarkColor,
+    detectChat,
+    detectChatKind,
+    isPageDark,
+  };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;

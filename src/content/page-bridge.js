@@ -7,22 +7,26 @@
   const RESPONSE = "cvmy-video-info";
 
   document.addEventListener(REQUEST, (event) => {
-    /** @type {null | {videoId: string, isLive: boolean, isLiveContent: boolean, isUpcoming: boolean}} */
+    /** @type {null | {videoId: string, channelId: string | null, isLive: boolean, isLiveContent: boolean, isUpcoming: boolean, hasBroadcast: boolean, isLiveNow: boolean}} */
     let info = null;
     try {
       const req = JSON.parse(String(/** @type {CustomEvent} */ (event).detail));
       const selector = typeof req.selector === "string" ? req.selector : "";
       /** @type {any} */
       const player = selector ? document.querySelector(selector) : null;
-      const details = player && typeof player.getPlayerResponse === "function"
-        ? player.getPlayerResponse()?.videoDetails
-        : null;
+      const response = player && typeof player.getPlayerResponse === "function" ? player.getPlayerResponse() : null;
+      const details = response?.videoDetails;
+      // ライブ配信とプレミア公開の動画にだけある（docs/replay-research.md 5章）
+      const broadcast = response?.microformat?.playerMicroformatRenderer?.liveBroadcastDetails;
       if (details && typeof details.videoId === "string") {
         info = {
           videoId: details.videoId,
+          channelId: typeof details.channelId === "string" ? details.channelId : null,
           isLive: details.isLive === true,
           isLiveContent: details.isLiveContent === true,
           isUpcoming: details.isUpcoming === true,
+          hasBroadcast: broadcast !== null && typeof broadcast === "object",
+          isLiveNow: broadcast?.isLiveNow === true,
         };
       }
     } catch {

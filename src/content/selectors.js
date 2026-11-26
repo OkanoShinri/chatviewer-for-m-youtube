@@ -9,6 +9,10 @@
     playerContainer: "#player-container-id",
     /** プレーヤー本体。MAIN world で getPlayerResponse() を呼ぶ対象。 */
     moviePlayer: "#movie_player",
+    /** 本編の video 要素。チャットリプレイの同期に currentTime を使う（docs/replay-research.md）。 */
+    mainVideo: "#movie_player video.html5-main-video",
+    /** 広告の再生中。広告も mainVideo で再生されるので、この間は再生位置を送らない（docs/replay-research.md）。 */
+    adShowing: "#movie_player.ad-showing",
   });
 
   /** @type {any} */ (root).CVMY = /** @type {any} */ (root).CVMY || {};
