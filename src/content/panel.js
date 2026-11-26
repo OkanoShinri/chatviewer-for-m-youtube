@@ -7,8 +7,6 @@
   const ext = /** @type {any} */ (root).browser ?? /** @type {any} */ (root).chrome;
 
   const LOAD_TIMEOUT_MS = 20000;
-  /** プレーヤーが見つからないときに使う、パネル上端の位置（画面の高さに対する割合） */
-  const FALLBACK_TOP_RATIO = 0.4;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   /** @param {string} key */
@@ -69,6 +67,10 @@
       this.layoutFrame = 0;
       /** @type {ResizeObserver | null} */
       this.resizeObserver = null;
+      /** @type {import("./settings.js").Settings} */
+      this.settings = { ...CVMY.settings.DEFAULTS };
+      /** @type {Set<string>} ユーザーが×ボタンで閉じた動画。自動では開き直さない（ページを開いている間だけ覚える） */
+      this.dismissed = new Set();
       this.onLayoutChange = () => this.scheduleLayout();
       this.onFullscreenChange = () => this.updateFullscreen();
       document.addEventListener("fullscreenchange", this.onFullscreenChange);
@@ -90,6 +92,29 @@
         this.load();
       } else {
         this.ensureButton();
+        this.maybeAutoOpen();
+      }
+    }
+
+    /**
+     * 設定を反映する。開いているパネルやボタンにもすぐ反映する。
+     * @param {import("./settings.js").Settings} settings
+     */
+    applySettings(settings) {
+      const turnedOnAutoOpen = settings.autoOpen && !this.settings.autoOpen;
+      this.settings = settings;
+      this.button?.classList.toggle("cvmy-pos-left", settings.buttonPosition === "left");
+      this.layout();
+      if (turnedOnAutoOpen) this.maybeAutoOpen();
+    }
+
+    /** 自動で開く設定が ON で、ライブ配信中と判定できたらパネルを開く */
+    async maybeAutoOpen() {
+      const videoId = this.videoId;
+      if (!this.settings.autoOpen || videoId === null || this.panel || this.dismissed.has(videoId)) return;
+      const kind = await CVMY.video.detectChatKind(videoId, CVMY.selectors.moviePlayer);
+      if (kind === "live" && this.videoId === videoId && !this.panel && this.settings.autoOpen && !this.dismissed.has(videoId)) {
+        this.open();
       }
     }
 
@@ -99,6 +124,7 @@
       b.type = "button";
       b.id = "cvmy-toggle";
       b.className = "cvmy-toggle";
+      b.classList.toggle("cvmy-pos-left", this.settings.buttonPosition === "left");
       b.setAttribute("aria-label", msg("buttonOpenChat"));
       b.title = msg("buttonOpenChat");
       b.appendChild(icon(ICON_CHAT));
@@ -128,7 +154,10 @@
       header.append(
         title,
         iconButton("cvmy-reload", msg("buttonReload"), ICON_RELOAD, () => this.load()),
-        iconButton("cvmy-close", msg("buttonClose"), ICON_CLOSE, () => this.close())
+        iconButton("cvmy-close", msg("buttonClose"), ICON_CLOSE, () => {
+          if (this.videoId !== null) this.dismissed.add(this.videoId);
+          this.close();
+        })
       );
       // ヘッダー部分のスワイプが下のページのスクロールにならないようにする
       header.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
@@ -140,7 +169,6 @@
       this.panel = panel;
       this.body = body;
       document.body.appendChild(panel);
-      document.documentElement.classList.add("cvmy-scroll-lock");
       if (this.button) this.button.hidden = true;
 
       window.addEventListener("resize", this.onLayoutChange);
@@ -185,18 +213,21 @@
       this.layoutFrame = requestAnimationFrame(() => this.layout());
     }
 
-    /** パネルの上端をプレーヤーの下端に合わせる（F2） */
+    /** パネルを配置する。縦向きはプレーヤーの下、横向きは右側に重ねる（F2、Phase 2） */
     layout() {
       if (!this.panel) return;
-      const viewportHeight = window.innerHeight;
-      let top = Math.round(viewportHeight * FALLBACK_TOP_RATIO);
       const player = document.querySelector(CVMY.selectors.playerContainer);
-      if (player) {
-        const bottom = Math.round(player.getBoundingClientRect().bottom);
-        // プレーヤーが画面外にある、または画面の大半を占めている場合は既定の位置にする
-        if (bottom > 0 && bottom < viewportHeight - 120) top = bottom;
-      }
+      const header = document.querySelector(CVMY.selectors.header);
+      const { mode, top, lockScroll } = CVMY.layout.computeLayout({
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        playerBottom: player ? player.getBoundingClientRect().bottom : null,
+        headerBottom: header ? header.getBoundingClientRect().bottom : null,
+        maxHeight: this.settings.maxHeight,
+      });
       this.panel.style.top = top + "px";
+      this.panel.classList.toggle("cvmy-side", mode === "side");
+      document.documentElement.classList.toggle("cvmy-scroll-lock", lockScroll);
     }
 
     updateFullscreen() {

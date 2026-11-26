@@ -14,5 +14,27 @@
   "statusNoChat": { "message": "This video has no live chat." },
   "statusReplayUnsupported": {
     "message": "This is an archived live stream. Chat replay is not supported yet."
+  },
+  "optionsTitle": { "message": "Chat Viewer settings" },
+  "permissionHeading": { "message": "Access to m.youtube.com" },
+  "permissionGranted": { "message": "Allowed. The chat button appears on m.youtube.com watch pages." },
+  "permissionMissing": {
+    "message": "Not allowed yet. This extension cannot show the chat until you allow access to m.youtube.com."
+  },
+  "permissionRequest": { "message": "Allow access" },
+  "optionAutoOpen": { "message": "Open chat automatically" },
+  "optionAutoOpenHelp": { "message": "Opens the chat when a live stream is detected." },
+  "optionButtonPosition": { "message": "Chat button position" },
+  "optionButtonRight": { "message": "Bottom right" },
+  "optionButtonLeft": { "message": "Bottom left" },
+  "optionMaxHeight": { "message": "Maximum chat height (portrait)" },
+  "optionMaxHeightHelp": {
+    "message": "In landscape, the chat is shown on the right side of the screen."
+  },
+  "optionMaxHeightFull": { "message": "All space below the player" },
+  "optionMaxHeight50": { "message": "50% of the screen" },
+  "optionMaxHeight40": { "message": "40% of the screen" },
+  "optionsDisclaimer": {
+    "message": "This extension is not affiliated with YouTube and does not collect any data. It may stop working if YouTube changes its site."
   }
 }

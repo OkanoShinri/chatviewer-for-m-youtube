@@ -25,6 +25,10 @@ html.cvmy-scroll-lock body {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+#cvmy-toggle.cvmy-toggle.cvmy-pos-left {
+  right: auto;
+  left: 16px;
+}
 #cvmy-toggle.cvmy-toggle[hidden] {
   display: none;
 }
@@ -62,6 +66,15 @@ html.cvmy-scroll-lock body {
   --cvmy-sub: #aaa;
   --cvmy-border: rgba(255, 255, 255, 0.15);
   --cvmy-accent: #3ea6ff;
+}
+
+/* 横向き：右側に重ねて表示する（docs/phase2-research.md 1章） */
+#cvmy-panel.cvmy-panel.cvmy-side {
+  left: auto;
+  width: clamp(280px, 40vw, 420px);
+  border-top: 0;
+  border-left: 1px solid var(--cvmy-border);
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.25);
 }
 
 .cvmy-hidden-fullscreen {

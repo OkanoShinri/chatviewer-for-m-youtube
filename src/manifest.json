@@ -18,6 +18,8 @@
       "matches": ["https://m.youtube.com/*"],
       "js": [
         "content/selectors.js",
+        "content/settings.js",
+        "content/layout.js",
         "content/video.js",
         "content/navigation.js",
         "content/panel.js",
@@ -27,6 +29,9 @@
       "run_at": "document_idle"
     }
   ],
+  "options_ui": {
+    "page": "options/options.html"
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "chatviewer-for-m-youtube@okanoshinri",

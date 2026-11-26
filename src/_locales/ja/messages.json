@@ -14,5 +14,25 @@
   "statusNoChat": { "message": "この動画にはライブチャットがありません。" },
   "statusReplayUnsupported": {
     "message": "ライブ配信のアーカイブです。チャットリプレイにはまだ対応していません。"
+  },
+  "optionsTitle": { "message": "Chat Viewer の設定" },
+  "permissionHeading": { "message": "m.youtube.com へのアクセス" },
+  "permissionGranted": { "message": "許可されています。m.youtube.com の視聴ページにチャットのボタンが表示されます。" },
+  "permissionMissing": {
+    "message": "まだ許可されていません。m.youtube.com へのアクセスを許可するまで、チャットを表示できません。"
+  },
+  "permissionRequest": { "message": "アクセスを許可する" },
+  "optionAutoOpen": { "message": "チャットを自動で開く" },
+  "optionAutoOpenHelp": { "message": "ライブ配信中と判定したときに、チャットを自動で開きます。" },
+  "optionButtonPosition": { "message": "チャットボタンの位置" },
+  "optionButtonRight": { "message": "右下" },
+  "optionButtonLeft": { "message": "左下" },
+  "optionMaxHeight": { "message": "チャットの高さの上限（縦画面）" },
+  "optionMaxHeightHelp": { "message": "横画面では、チャットを画面の右側に表示します。" },
+  "optionMaxHeightFull": { "message": "プレーヤーの下の領域すべて" },
+  "optionMaxHeight50": { "message": "画面の 50%" },
+  "optionMaxHeight40": { "message": "画面の 40%" },
+  "optionsDisclaimer": {
+    "message": "この拡張機能は YouTube 公式とは無関係で、データを一切収集しません。YouTube 側の仕様変更で動かなくなる可能性があります。"
   }
 }
