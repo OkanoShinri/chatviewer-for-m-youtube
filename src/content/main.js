@@ -6,6 +6,11 @@
   if (CVMY.started) return;
   CVMY.started = true;
 
+  // Firefox は拡張機能のインストール・更新時に、開いているタブへもコンテンツスクリプトを入れ直す。
+  // 前のインスタンスが作ったボタン・パネル（iframe ごと）は動かないまま残るので、先に片付ける。
+  for (const el of document.querySelectorAll("#cvmy-panel, #cvmy-toggle")) el.remove();
+  document.documentElement.classList.remove("cvmy-scroll-lock");
+
   const ui = new CVMY.panel.ChatUi();
   CVMY.settings.onChange((/** @type {any} */ settings) => ui.applySettings(settings));
 
