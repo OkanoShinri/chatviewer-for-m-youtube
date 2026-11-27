@@ -1,6 +1,6 @@
 {
   "name": "chatviewer-for-m-youtube",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Show YouTube live chat and chat replay on m.youtube.com",
   "license": "MIT",

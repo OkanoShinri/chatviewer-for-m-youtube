@@ -2,7 +2,7 @@
   "extName": { "message": "Chat Viewer for YouTube Mobile Web" },
   "extShortName": { "message": "Chat Viewer" },
   "extDescription": {
-    "message": "Shows live chat on m.youtube.com watch pages. Not affiliated with YouTube."
+    "message": "Shows live chat and chat replay on m.youtube.com watch pages. Not affiliated with YouTube."
   },
   "buttonOpenChat": { "message": "Show chat" },
   "panelTitle": { "message": "Chat" },

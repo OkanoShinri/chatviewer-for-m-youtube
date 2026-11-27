@@ -2,7 +2,7 @@
   "extName": { "message": "Chat Viewer for YouTube Mobile Web" },
   "extShortName": { "message": "Chat Viewer" },
   "extDescription": {
-    "message": "m.youtube.com の視聴ページにライブチャットを表示します。YouTube 公式とは無関係です。"
+    "message": "m.youtube.com の視聴ページに、ライブチャットとチャットリプレイを表示します。YouTube 公式とは無関係です。"
   },
   "buttonOpenChat": { "message": "チャットを表示" },
   "panelTitle": { "message": "チャット" },
