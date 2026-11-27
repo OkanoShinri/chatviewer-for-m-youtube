@@ -68,7 +68,7 @@ html.cvmy-scroll-lock body {
   --cvmy-accent: #3ea6ff;
 }
 
-/* 横向き：右側に重ねて表示する（docs/phase2-research.md 1章） */
+/* 横向き：右側に表示する。プレーヤーはパネルの左側に収める（docs/phase2-research.md 1・5章） */
 #cvmy-panel.cvmy-panel.cvmy-side {
   left: auto;
   width: clamp(280px, 40vw, 420px);

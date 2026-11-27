@@ -216,6 +216,7 @@
       this.resizeObserver?.disconnect();
       this.resizeObserver = null;
       document.documentElement.classList.remove("cvmy-scroll-lock");
+      this.fitPlayer(0);
       if (this.panel) {
         this.panel.remove(); // 中の iframe も一緒に破棄される
         this.panel = null;
@@ -232,7 +233,7 @@
       this.layoutFrame = requestAnimationFrame(() => this.layout());
     }
 
-    /** パネルを配置する。縦向きはプレーヤーの下、横向きは右側に重ねる（F2、Phase 2） */
+    /** パネルを配置する。縦向きはプレーヤーの下、横向きは右側に置き、プレーヤーをその左に収める（F2、Phase 2） */
     layout() {
       if (!this.panel) return;
       const player = document.querySelector(CVMY.selectors.playerContainer);
@@ -247,12 +248,33 @@
       this.panel.style.top = top + "px";
       this.panel.classList.toggle("cvmy-side", mode === "side");
       document.documentElement.classList.toggle("cvmy-scroll-lock", lockScroll);
+      const fullscreen = document.fullscreenElement !== null && document.fullscreenElement !== undefined;
+      const sideWidth = mode === "side" && !fullscreen ? this.panel.getBoundingClientRect().width : 0;
+      this.fitPlayer(sideWidth);
+    }
+
+    /**
+     * 横向きでパネルを開いている間、プレーヤーの外枠の幅をパネルの分だけ縮め、
+     * 動画全体がパネルの左側に見えるようにする（docs/phase2-research.md 5章）。
+     * 0 を渡すと元に戻す。プレーヤーの中身には手を入れない。
+     * @param {number} sideWidth 右側のパネルの幅（px）
+     */
+    fitPlayer(sideWidth) {
+      const player = document.querySelector(CVMY.selectors.playerContainer);
+      if (!(player instanceof HTMLElement)) return;
+      const value = sideWidth > 0 ? Math.max(0, Math.round(window.innerWidth - sideWidth)) + "px" : "";
+      if (player.style.width === value) return;
+      player.style.width = value;
+      // プレーヤーは window の resize イベントで動画の大きさを計算し直す（外枠の変化だけでは追従しない）
+      window.dispatchEvent(new Event("resize"));
     }
 
     updateFullscreen() {
       const hidden = document.fullscreenElement !== null && document.fullscreenElement !== undefined;
       this.panel?.classList.toggle("cvmy-hidden-fullscreen", hidden);
       this.button?.classList.toggle("cvmy-hidden-fullscreen", hidden);
+      // 全画面表示ではプレーヤーの幅を元に戻し、終わったら縮め直す
+      this.scheduleLayout();
     }
 
     /** チャットの中身を読み込む（読み込み直す） */

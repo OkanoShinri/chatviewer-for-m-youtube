@@ -18,6 +18,12 @@
   // 前のインスタンスが残したボタン・パネル（iframe ごと）を片付ける
   for (const el of document.querySelectorAll("#cvmy-panel, #cvmy-toggle")) el.remove();
   document.documentElement.classList.remove("cvmy-scroll-lock");
+  const player = document.querySelector(CVMY.selectors.playerContainer);
+  if (player instanceof HTMLElement && player.style.width) {
+    // 横向きで縮めた幅（ChatUi.fitPlayer）を戻し、プレーヤーに動画の大きさを計算し直させる
+    player.style.removeProperty("width");
+    window.dispatchEvent(new Event("resize"));
+  }
 
   const ui = new CVMY.panel.ChatUi(isOwner);
   /** @type {(() => void) | null} */
