@@ -52,7 +52,12 @@
   }
 
   class ChatUi {
-    constructor() {
+    /**
+     * @param {() => boolean} [isOwner] このインスタンスが UI の持ち主かを返す（main.js）。
+     *   持ち主でなくなったら、遅れて終わった処理でも UI を作らない。
+     */
+    constructor(isOwner = () => true) {
+      this.isOwner = isOwner;
       /** @type {string | null} 表示対象の動画 ID。null なら視聴ページではない */
       this.videoId = null;
       /** @type {HTMLButtonElement | null} */
@@ -73,6 +78,8 @@
       this.dismissed = new Set();
       /** @type {(() => void) | null} チャットリプレイの同期を止める関数 */
       this.replaySync = null;
+      /** @type {(() => void) | null} iframe の準備完了の待ち受けを止める関数 */
+      this.frameCleanup = null;
       this.onLayoutChange = () => this.scheduleLayout();
       this.onFullscreenChange = () => this.updateFullscreen();
       document.addEventListener("fullscreenchange", this.onFullscreenChange);
@@ -120,7 +127,16 @@
       }
     }
 
+    /** 新しいインスタンスに引き継いだとき、自分の UI と監視をすべて片付ける */
+    retire() {
+      this.videoId = null;
+      this.close();
+      this.removeButton();
+      document.removeEventListener("fullscreenchange", this.onFullscreenChange);
+    }
+
     ensureButton() {
+      if (!this.isOwner()) return;
       if (this.button && this.button.isConnected) return;
       const b = document.createElement("button");
       b.type = "button";
@@ -142,7 +158,7 @@
     }
 
     open() {
-      if (this.panel || this.videoId === null) return;
+      if (this.panel || this.videoId === null || !this.isOwner()) return;
       const panel = document.createElement("section");
       panel.id = "cvmy-panel";
       panel.className = "cvmy-panel";
@@ -191,7 +207,7 @@
     close() {
       this.generation++;
       clearTimeout(this.loadTimer);
-      this.stopReplaySync();
+      this.stopFrameWatchers();
       cancelAnimationFrame(this.layoutFrame);
       window.removeEventListener("resize", this.onLayoutChange);
       window.removeEventListener("orientationchange", this.onLayoutChange);
@@ -245,13 +261,17 @@
       const generation = ++this.generation;
       const videoId = this.videoId;
       clearTimeout(this.loadTimer);
-      this.stopReplaySync();
+      this.stopFrameWatchers();
       const dark = CVMY.video.isPageDark();
       this.panel.classList.toggle("cvmy-theme-dark", dark);
       this.showStatus("loading");
 
       const { kind, channelId } = await CVMY.video.detectChat(videoId, CVMY.selectors.moviePlayer);
       if (generation !== this.generation || !this.body) return;
+      if (!this.isOwner()) {
+        this.retire();
+        return;
+      }
       if (kind === "none") {
         this.showStatus("message", msg("statusNoChat"));
         return;
@@ -266,15 +286,27 @@
       frame.className = "cvmy-frame";
       frame.title = msg("panelTitle");
       frame.src = replay
-        ? CVMY.video.buildReplayUrl(videoId, channelId, { dark, offsetMs: (this.findVideo()?.currentTime ?? 0) * 1000 })
+        ? CVMY.video.buildReplayUrl(videoId, channelId, { dark, offsetMs: this.contentTimeMs() })
         : CVMY.video.buildChatUrl(videoId, { dark });
-      frame.addEventListener("load", () => {
-        if (generation !== this.generation) return;
+      // 準備完了の合図は、iframe 内の chat-frame.js が描画を確かめて送るもの（早い）と、
+      // iframe の load イベント（遅い。www.youtube.com の権限がないときはこちらだけ）の早いほう。
+      let ready = false;
+      const onReady = () => {
+        if (generation !== this.generation || ready) return;
+        ready = true;
         clearTimeout(this.loadTimer);
         this.body?.classList.remove("cvmy-is-loading");
         this.body?.querySelector(".cvmy-status")?.remove();
         if (replay) this.startReplaySync(frame, generation);
-      });
+      };
+      /** @param {MessageEvent} event */
+      const onMessage = (event) => {
+        if (event.origin !== "https://www.youtube.com" || event.source !== frame.contentWindow) return;
+        if (event.data && typeof event.data === "object" && event.data["cvmy-frame-ready"] === true) onReady();
+      };
+      window.addEventListener("message", onMessage);
+      this.frameCleanup = () => window.removeEventListener("message", onMessage);
+      frame.addEventListener("load", onReady);
       // タイムアウトしても iframe は残し、エラー表示を上に重ねる。遅れて読み込みが終われば load で消える。
       this.loadTimer = window.setTimeout(() => {
         if (generation !== this.generation) return;
@@ -289,6 +321,12 @@
       return v instanceof HTMLVideoElement ? v : null;
     }
 
+    /** 本編の再生位置（ミリ秒）。広告中は広告の再生位置になってしまうので 0 を返す */
+    contentTimeMs() {
+      if (document.querySelector(CVMY.selectors.adShowing)) return 0;
+      return (this.findVideo()?.currentTime ?? 0) * 1000;
+    }
+
     /**
      * チャットリプレイに再生位置と再生状態を送り続ける（R2）。
      * PC 版は onVideoProgress のたびに秒数を送っている。ここでは video 要素のイベントで同じことをする。
@@ -297,15 +335,16 @@
      * @param {number} generation
      */
     startReplaySync(frame, generation) {
-      this.stopReplaySync();
-      const video = this.findVideo();
-      if (!video) return;
+      this.stopFrameWatchers();
       /** @param {Event | null} event */
       const send = (event) => {
-        if (generation !== this.generation || !frame.contentWindow) {
-          this.stopReplaySync();
+        if (generation !== this.generation || !frame.contentWindow || !this.isOwner()) {
+          this.stopFrameWatchers();
           return;
         }
+        // プレーヤーが video 要素を作り直しても追従できるよう、要素はイベントのたびに探し直す
+        const video = this.findVideo();
+        if (!video || (event && event.target !== video)) return;
         /** @type {{ progress?: number, state?: number }} */
         let payload;
         if (document.querySelector(CVMY.selectors.adShowing)) {
@@ -320,17 +359,21 @@
         }
         frame.contentWindow.postMessage({ "cvmy-replay": payload }, "https://www.youtube.com");
       };
+      // メディアのイベントはバブリングしないので、document でキャプチャして受け取る
       const events = ["timeupdate", "seeked", "play", "playing", "pause", "waiting", "ratechange"];
-      for (const e of events) video.addEventListener(e, send);
+      for (const e of events) document.addEventListener(e, send, true);
       this.replaySync = () => {
-        for (const e of events) video.removeEventListener(e, send);
+        for (const e of events) document.removeEventListener(e, send, true);
       };
       send(null);
     }
 
-    stopReplaySync() {
+    /** iframe に関するイベントの監視（再生位置の同期・準備完了の待ち受け）をすべて止める */
+    stopFrameWatchers() {
       this.replaySync?.();
       this.replaySync = null;
+      this.frameCleanup?.();
+      this.frameCleanup = null;
     }
 
     /**

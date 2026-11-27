@@ -180,6 +180,9 @@
 
   // ---- ここから下は DOM に依存する（テストの対象外） ----
 
+  /** page-bridge.js の応答の形式の版 */
+  const BRIDGE_VERSION = 2;
+
   /**
    * MAIN world のブリッジ（page-bridge.js）からプレーヤーの情報を1回だけ取得する。
    * @param {string} playerSelector
@@ -189,30 +192,35 @@
     return new Promise((resolve) => {
       /** @param {Event} event */
       const onResponse = (event) => {
+        /** @type {any} */
+        let data;
+        try {
+          const message = JSON.parse(String(/** @type {CustomEvent} */ (event).detail));
+          // 拡張機能の更新前から残っている古いブリッジの応答（v がない）は無視して、新しいほうを待つ
+          if (!message || typeof message !== "object" || message.v !== BRIDGE_VERSION) return;
+          data = message.info;
+        } catch {
+          return;
+        }
         clearTimeout(timer);
         document.removeEventListener("cvmy-video-info", onResponse);
-        try {
-          const data = JSON.parse(String(/** @type {CustomEvent} */ (event).detail));
-          if (
-            data &&
-            typeof data.videoId === "string" &&
-            typeof data.isLive === "boolean" &&
-            typeof data.isLiveContent === "boolean" &&
-            typeof data.isUpcoming === "boolean"
-          ) {
-            resolve({
-              videoId: data.videoId,
-              isLive: data.isLive,
-              isLiveContent: data.isLiveContent,
-              isUpcoming: data.isUpcoming,
-              hasBroadcast: data.hasBroadcast === true,
-              isLiveNow: data.isLiveNow === true,
-              channelId: typeof data.channelId === "string" && CHANNEL_ID_RE.test(data.channelId) ? data.channelId : null,
-            });
-            return;
-          }
-        } catch {
-          // 下で null を返す
+        if (
+          data &&
+          typeof data.videoId === "string" &&
+          typeof data.isLive === "boolean" &&
+          typeof data.isLiveContent === "boolean" &&
+          typeof data.isUpcoming === "boolean"
+        ) {
+          resolve({
+            videoId: data.videoId,
+            isLive: data.isLive,
+            isLiveContent: data.isLiveContent,
+            isUpcoming: data.isUpcoming,
+            hasBroadcast: data.hasBroadcast === true,
+            isLiveNow: data.isLiveNow === true,
+            channelId: typeof data.channelId === "string" && CHANNEL_ID_RE.test(data.channelId) ? data.channelId : null,
+          });
+          return;
         }
         resolve(null);
       };

@@ -9,8 +9,8 @@
   "host_permissions": ["https://m.youtube.com/*", "https://www.youtube.com/*"],
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/live_chat_replay*"],
-      "js": ["content/replay-relay.js"],
+      "matches": ["https://www.youtube.com/live_chat?*", "https://www.youtube.com/live_chat_replay?*"],
+      "js": ["content/chat-frame.js"],
       "run_at": "document_start",
       "all_frames": true,
       "world": "MAIN"

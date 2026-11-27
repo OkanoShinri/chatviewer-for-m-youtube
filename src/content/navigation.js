@@ -7,6 +7,7 @@
   /**
    * URL が変わるたびに callback(href) を呼ぶ。最初に1回、現在の URL で呼ぶ。
    * @param {(href: string) => void} callback
+   * @returns {() => void} 監視を止める関数
    */
   function watch(callback) {
     let last = "";
@@ -18,8 +19,13 @@
     };
     window.addEventListener("state-navigateend", check);
     window.addEventListener("popstate", check);
-    setInterval(check, POLL_INTERVAL_MS);
+    const timer = setInterval(check, POLL_INTERVAL_MS);
     check();
+    return () => {
+      window.removeEventListener("state-navigateend", check);
+      window.removeEventListener("popstate", check);
+      clearInterval(timer);
+    };
   }
 
   /** @type {any} */ (root).CVMY = /** @type {any} */ (root).CVMY || {};

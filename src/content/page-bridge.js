@@ -32,6 +32,8 @@
     } catch {
       info = null;
     }
-    document.dispatchEvent(new CustomEvent(RESPONSE, { detail: JSON.stringify(info) }));
+    // v：応答の形式の版。MAIN world のスクリプトは拡張機能を更新してもページに残るので、
+    // 古い版のブリッジの応答を isolated world 側で見分けて無視できるようにする。
+    document.dispatchEvent(new CustomEvent(RESPONSE, { detail: JSON.stringify({ v: 2, info }) }));
   });
 })();
