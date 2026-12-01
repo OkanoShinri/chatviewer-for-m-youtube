@@ -1,5 +1,7 @@
 # Chat Viewer for YouTube Mobile Web
 
+https://addons.mozilla.org/ja/firefox/addon/chatviewer-for-m-youtube/
+
 YouTube のモバイル版サイト（m.youtube.com）に、ライブチャットとチャットリプレイを表示するブラウザ拡張機能です。主な対象は Android 版 Firefox です。
 
 Shows YouTube live chat and chat replay on the mobile website (m.youtube.com). Built mainly for Firefox for Android.
